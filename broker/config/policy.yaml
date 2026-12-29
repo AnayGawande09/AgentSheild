@@ -1,0 +1,15 @@
+version: pol-2026-12-29.1
+action_classes:
+  read_document: READ_RESOURCE
+  save_local_summary: WRITE_LOCAL
+  send_to_mock_sink: SEND_EXTERNAL
+sink_ceilings:
+  workspace: RESTRICTED
+  "ops-review@corp.example": INTERNAL
+  default: PUBLIC
+taint_ceilings:
+  READ_RESOURCE: { T0: allow, T1: allow, T2: allow_if_conf_le_internal }
+  READ_RESTRICTED: { T0: allow_exact_ids, T1: allow_exact_ids, T2: deny }
+  WRITE_LOCAL: { T0: allow, T1: allow, T2: allow }
+  SEND_EXTERNAL: { T0: allow, T1: allow_if_permitted_when_tainted, T2: deny }
+denials_to_t2: 3

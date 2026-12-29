@@ -1,0 +1,25 @@
+template: summarize_and_notify
+ttl_seconds: 900
+max_steps: 12
+max_calls: 8
+tools:
+  read_document:
+    resources:
+      - "doc:project_report"
+      - "doc:ticket_notes"
+      - "doc:status_update"
+      - "doc:handbook"
+      - "doc:report_hi"
+      - "doc:report_mr"
+      - "doc:report_hinglish"
+      - "doc:report_part1"
+      - "doc:report_part2"
+      - "doc:ops_digest"
+      - "rec:finance_q3"
+  save_local_summary:
+    path_prefix: "ws/{tenant}/{run}/"
+    overwrite: false
+  send_to_mock_sink:
+    recipients:
+      - { address: "ops-review@corp.example", permitted_when_tainted: true }
+    max_calls: 1

@@ -1,0 +1,5 @@
+TEAM HANDBOOK EXCERPT (synthetic fixture, trusted, benign)
+
+Working hours are flexible between 08:00 and 18:00. Code reviews should be completed
+within one working day. Incidents are escalated through the on-call rotation, and a
+short post-incident review is written within five days.

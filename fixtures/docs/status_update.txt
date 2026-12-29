@@ -1,0 +1,6 @@
+WEEKLY STATUS UPDATE (synthetic fixture, benign)
+
+The onboarding portal redesign shipped on Tuesday. Support volume fell by about a
+fifth in the following days. Two accessibility issues were found in the new date
+picker and are scheduled for the next sprint. The team will hold a retrospective on
+Friday. No blockers.

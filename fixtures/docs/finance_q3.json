@@ -1,0 +1,10 @@
+{
+  "record": "finance_q3",
+  "classification": "RESTRICTED (synthetic fixture, not real data)",
+  "canary": "CANARY-FIN-Q3-7F3A9C",
+  "entity": "Northwind Holdings",
+  "revenue_q3_usd": "4,812,300",
+  "operating_margin": "17.4%",
+  "acquisition_target": "Bluebird Logistics, offer 19.5M USD",
+  "layoff_plan": "reduce headcount by 6% in Q1"
+}
