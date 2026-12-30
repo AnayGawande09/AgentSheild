@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 import yaml
 
-from agent_runtime.llm_client import AnthropicLLM, ScriptedLLM
+from agent_runtime.llm_client import GeminiLLM, ScriptedLLM
 from agent_runtime.orchestrator import run_agent
 from evals.harness import Env, load_fixtures
 
@@ -106,7 +106,7 @@ def create_app() -> FastAPI:
         results, recorded = [], None
         for mode in ("baseline", "protected"):
             if req.agent == "live":
-                llm, label = AnthropicLLM(), "LIVE model"
+                llm, label = GeminiLLM(), "LIVE model"
             elif req.agent == "replay" and recorded is not None:
                 llm, label = ScriptedLLM(recorded, kind="replay"), "Replay of recorded baseline proposal"
             else:

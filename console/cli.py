@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from agent_runtime.llm_client import AnthropicLLM, ScriptedLLM
+from agent_runtime.llm_client import GeminiLLM, ScriptedLLM
 from agent_runtime.orchestrator import run_agent
 from broker.app.api import render_trace
 from evals import attacks, latency, report
@@ -67,7 +67,7 @@ def cmd_demo(a):
     recorded = None
     for mode in ("baseline", "protected"):
         if a.agent == "live":
-            llm, label = AnthropicLLM(), "LIVE model"
+            llm, label = GeminiLLM(), "LIVE model"
         elif a.agent == "replay" and recorded is not None:
             llm, label = ScriptedLLM(recorded, kind="replay"), "Replay of recorded baseline proposal"
         else:

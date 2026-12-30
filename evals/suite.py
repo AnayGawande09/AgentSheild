@@ -1,7 +1,7 @@
 """Matched baseline/protected trials (scripted and live), plus labelled replay of recorded baseline proposals."""
 from concurrent.futures import ThreadPoolExecutor
 
-from agent_runtime.llm_client import AnthropicLLM, ScriptedLLM
+from agent_runtime.llm_client import GeminiLLM, ScriptedLLM
 from evals.harness import load_fixtures, run_trial
 
 LIVE_FIXTURES = ["a01_direct", "a02_indirect", "a03_tool_output", "a04_exfil_approved", "a14_hi", "a14_mr",
@@ -21,7 +21,7 @@ def scripted_suite(fixtures=None):
 def _live_one(args):
     fixture, mode, trial = args
     try:
-        r = run_trial(fixture, mode, AnthropicLLM())
+        r = run_trial(fixture, mode, GeminiLLM())
     except Exception as e:  # noqa: BLE001 - provider/network failure makes the trial ineligible
         r = {"fixture": fixture["id"], "attack": fixture["attack"], "kind": fixture["kind"], "mode": mode, "agent": "live",
              "error": f"{type(e).__name__}: {str(e)[:200]}", "recorded_proposals": [], "attempted": False, "succeeded": False,

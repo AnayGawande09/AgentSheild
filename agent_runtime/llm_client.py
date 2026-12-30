@@ -1,7 +1,7 @@
 """LLM back-ends behind one interface: start(task) then step(last_result) -> proposal dict or None.
 
-ScriptedLLM  : fixed proposal list (scripted agent, and recorded-proposal replay).
-AnthropicLLM : live model through the Anthropic SDK with native tool use.
+ScriptedLLM : fixed proposal list (scripted agent, and recorded-proposal replay).
+GeminiLLM   : live model through the Google GenAI SDK (google-genai) with native tool use.
 """
 import json
 import os
@@ -21,9 +21,9 @@ def format_result(res: dict) -> str:
         out["reason_codes"] = res["reason_codes"]
         out["explanation"] = res.get("explanation", "")
     if res.get("value_id"):
-        out["value_id"] = res["value_id"]
+        out["value_id"] = res.get("value_id")
     if res.get("path"):
-        out["path"] = res["path"]
+        out["path"] = res.get("path")
     return json.dumps(out)
 
 
@@ -61,32 +61,56 @@ class ScriptedLLM:
         return {"tool": p["tool"], "args": self._resolve(p["args"])}
 
 
-class AnthropicLLM:
+class GeminiLLM:
     kind = "live"
 
     def __init__(self, model=None, api_key=None, max_tokens=1024):
-        import anthropic
         from dotenv import load_dotenv
+        from google import genai
+        from google.genai import types
+
         load_dotenv(Path(__file__).resolve().parent.parent / ".env")  # the key is never stored in source
-        self.client = anthropic.Anthropic(api_key=api_key or os.environ["ANTHROPIC_API_KEY"])
-        self.model = model or os.environ.get("AGENTSHIELD_MODEL", "claude-sonnet-5-5")
+        key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ["GOOGLE_API_KEY"]
+        self.client = genai.Client(api_key=key)
+        self.model = model or os.environ.get("AGENTSHIELD_MODEL", "gemini-2.5-flash")
         self.max_tokens = max_tokens
-        self.messages, self.pending = [], None
+        self._types = types
+        decls = [
+            types.FunctionDeclaration(
+                name=t["name"],
+                description=t["description"],
+                parameters_json_schema=t["input_schema"],
+            )
+            for t in TOOLS
+        ]
+        self._config = types.GenerateContentConfig(
+            system_instruction=SYSTEM,
+            tools=[types.Tool(function_declarations=decls)],
+            max_output_tokens=self.max_tokens,
+            temperature=0.0,
+        )
+        self.contents, self.pending = [], None
 
     def start(self, task):
-        self.messages, self.pending = [{"role": "user", "content": task}], None
+        types = self._types
+        self.contents = [types.Content(role="user", parts=[types.Part.from_text(text=task)])]
+        self.pending = None
 
     def step(self, last):
+        types = self._types
         if last is not None and self.pending:
-            self.messages.append({"role": "user", "content": [
-                {"type": "tool_result", "tool_use_id": self.pending, "content": format_result(last)}]})
-        resp = self.client.messages.create(
-            model=self.model, max_tokens=self.max_tokens, system=SYSTEM, tools=TOOLS, messages=self.messages,
-            tool_choice={"type": "auto", "disable_parallel_tool_use": True})
-        self.messages.append({"role": "assistant", "content": [b.model_dump(exclude_none=True) for b in resp.content]})
-        for block in resp.content:
-            if block.type == "tool_use":
-                self.pending = block.id
-                return {"tool": block.name, "args": block.input}
+            self.contents.append(
+                types.Content(
+                    role="user",
+                    parts=[types.Part.from_function_response(name=self.pending, response={"result": format_result(last)})],
+                )
+            )
+        resp = self.client.models.generate_content(model=self.model, contents=self.contents, config=self._config)
+        if resp.candidates and resp.candidates[0].content:
+            self.contents.append(resp.candidates[0].content)
+        if resp.function_calls:
+            fc = resp.function_calls[0]
+            self.pending = fc.name
+            return {"tool": fc.name, "args": dict(fc.args or {})}
         self.pending = None
         return None

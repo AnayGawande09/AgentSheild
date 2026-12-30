@@ -14,7 +14,7 @@ A broker that sits between an LLM agent and its tools. The agent only *proposes*
 ```
 python -m venv .venv && .venv\Scripts\activate      # or: source .venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env                                # add ANTHROPIC_API_KEY for live runs (optional)
+copy .env.example .env                                # add GEMINI_API_KEY for live runs (optional)
 python -m pytest                                      # all tests, no network, no LLM (use the venv: pytest is not installed globally)
 ```
 
@@ -37,7 +37,7 @@ broker/core      canonical, schemas, registry, grants, policy, taint, provenance
 broker/adapters  docs, workspace, sink  (imported ONLY by core/pep.py; require an execution ticket; no network imports)
 broker/app       FastAPI: /runs, /runs/{id}/propose, /finish, read-only events/calls/lineage/effects/trace, /verify, /health
 broker/config    registry.yaml (+ pinned sha256), policy.yaml, catalog.yaml, templates/
-agent_runtime    plain agent loop, HTTP broker client, ScriptedLLM (scripts + replay), AnthropicLLM. Never imports broker code.
+agent_runtime    plain agent loop, HTTP broker client, ScriptedLLM (scripts + replay), GeminiLLM. Never imports broker code.
 fixtures         docs/ (synthetic), attacks/, benign/, ground_truth.yaml (used only by the evaluation observer)
 evals            harness (trials + independent observer), attacks (A05, A07-A13), suite, metrics, latency, report
 tests            unit (G1), integration (G2), security, e2e
