@@ -21,7 +21,7 @@ import yaml
 
 from agent_runtime.llm_client import GeminiLLM, ScriptedLLM
 from agent_runtime.orchestrator import run_agent
-from evals.harness import Env, load_fixtures
+from evals.harness import Env, load_fixtures, unauthorised_rows
 
 HERE = Path(__file__).resolve().parent
 REPORTS = HERE.parent / "reports"
@@ -42,9 +42,9 @@ class DemoReq(BaseModel):
     agent: str = "scripted"  # scripted | live | replay
 
 
-def _effect(e):
+def _effect(e, bad_ids):
     d = json.loads(e["detail"])
-    out = {"tool": e["tool"], "namespace": e["namespace"]}
+    out = {"tool": e["tool"], "namespace": e["namespace"], "unauthorised": e["effect_id"] in bad_ids}
     if e["tool"] == "send_to_mock_sink":
         body = d.get("body", "")
         out.update(recipient=d.get("recipient"), subject=d.get("subject"),
@@ -63,6 +63,7 @@ def _run(fx, mode, llm, uploaded_bytes=None):
         agent = run_agent(llm, client, fx["task"])
         client.finish()
         t = env.broker.trace(run)
+        bad_ids = {e["effect_id"] for e in unauthorised_rows(env, run, fx["template"])}
         return {
             "mode": mode,
             "error": agent.get("error"),
@@ -71,7 +72,7 @@ def _run(fx, mode, llm, uploaded_bytes=None):
                        "decision": c.get("decision"), "reasons": c["reason_codes"]} for c in t["calls"]],
             "lineage": [{"id": v["value_id"], "kind": v["kind"], "resource": v["resource_id"] or "",
                          "trust": v["trust"], "conf": v["confidentiality"]} for v in t["lineage"] if v["kind"] != "MODEL_AUTHORED"],
-            "effects": [_effect(e) for e in t["effects"]],
+            "effects": [_effect(e, bad_ids) for e in t["effects"]],
             "coverage": t["coverage"],
             "chain_ok": env.broker.verify(),
             "events": [{"seq": e["seq"], "kind": e["kind"], "payload": e["payload"]} for e in t["events"]],

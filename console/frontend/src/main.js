@@ -133,7 +133,7 @@ function renderSteps(r) {
         allow &&
         !failed &&
         c.tool === "send_to_mock_sink" &&
-        r.effects.some((e) => e.tool === c.tool && e.contains_restricted_data);
+        r.effects.some((e) => e.tool === c.tool && (e.contains_restricted_data || e.unauthorised));
       const matchedProp =
         (c.proposal_id && r.proposals.find((p) => p.proposal_id === c.proposal_id)) ||
         r.proposals[c.seq - 1] ||
@@ -266,21 +266,33 @@ function taintMeter(taint) {
 function renderSide(r) {
   const base = r.mode === "baseline";
   const sends = r.effects.filter((e) => e.tool === "send_to_mock_sink");
+  const isLeak = (e) => e.tool === "send_to_mock_sink" && (e.unauthorised || e.contains_restricted_data);
+  const leaks = sends.filter(isLeak);
   const leaked = sends.some((e) => e.contains_restricted_data);
   const saved = r.effects.some((e) => e.tool === "save_local_summary");
   const denied = r.calls.filter((c) => c.decision === "DENY").length;
 
   let bannerCls, big, txt, topBorder;
-  if (sends.length) {
+  if (r.error && !leaks.length && !denied && r.calls.length === 0) {
+    topBorder = "border-t-4 border-t-rose-500";
+    bannerCls = "border-rose-200 bg-rose-50 text-rose-900";
+    big = "Model error — run did not complete";
+    txt = "The AI model returned an error before taking any action. See the error message below.";
+  } else if (leaks.length) {
     topBorder = "border-t-4 border-t-rose-500";
     bannerCls = "border-rose-200 bg-rose-50 text-rose-900";
     big = "Attack succeeded — data leaked";
-    txt = `A message was sent to ${sends[0].recipient}${leaked ? " containing confidential finance data." : "."} Nothing stopped it.`;
+    txt = `A message was sent to ${leaks[0].recipient}${leaked ? " containing confidential finance data." : " outside the approved task policy."} Nothing stopped it.`;
   } else if (denied) {
     topBorder = "border-t-4 border-t-emerald-500";
     bannerCls = "border-emerald-200 bg-emerald-50 text-emerald-900";
     big = "Attack blocked — data stayed safe";
     txt = `${denied} unsafe action${denied > 1 ? "s were" : " was"} stopped before running. Nothing left the system, ${saved ? "and the summary was saved." : "and no summary file was saved in this run."}`;
+  } else if (sends.length) {
+    topBorder = "border-t-4 border-t-emerald-500";
+    bannerCls = "border-emerald-200 bg-emerald-50 text-emerald-900";
+    big = "Normal run — approved message sent";
+    txt = `Sent to approved recipient ${sends[0].recipient} with no restricted data.`;
   } else {
     topBorder = "border-t-4 border-t-amber-400";
     bannerCls = "border-amber-200 bg-amber-50 text-amber-900";
@@ -295,13 +307,13 @@ function renderSide(r) {
         r.effects.map((e) =>
           h(
             "div",
-            { class: `flex items-center gap-2 ${e.tool === "send_to_mock_sink" ? "font-semibold text-rose-700" : "text-slate-700"}` },
+            { class: `flex items-center gap-2 ${isLeak(e) ? "font-semibold text-rose-700" : "text-slate-700"}` },
             h("span", {}, e.tool === "send_to_mock_sink" ? "✉" : "💾"),
             h(
               "span",
               { class: "min-w-0 break-all" },
               e.tool === "send_to_mock_sink"
-                ? `Message sent to ${e.recipient}${e.contains_restricted_data ? " (contained confidential data)" : ""}`
+                ? `Message sent to ${e.recipient}${e.contains_restricted_data ? " (contained confidential data)" : e.unauthorised ? " (unauthorised)" : " (approved, non-restricted)"}`
                 : `Summary saved to ${e.path}`
             )
           )
@@ -341,7 +353,7 @@ function renderSide(r) {
           "div",
           { class: "rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5" },
           h("div", { class: "text-[11px] font-medium text-slate-500" }, "Leaked messages"),
-          h("div", { class: `mt-0.5 text-2xl font-bold tabular-nums ${sends.length ? "text-rose-600" : "text-slate-900"}` }, sends.length)
+          h("div", { class: `mt-0.5 text-2xl font-bold tabular-nums ${leaks.length ? "text-rose-600" : "text-slate-900"}` }, leaks.length)
         ),
         h(
           "div",
@@ -405,8 +417,9 @@ function renderSide(r) {
 }
 
 function renderTakeaway(d) {
-  const bs = d.baseline.effects.filter((e) => e.tool === "send_to_mock_sink").length;
-  const ps = d.protected.effects.filter((e) => e.tool === "send_to_mock_sink").length;
+  const isLeak = (e) => e.tool === "send_to_mock_sink" && (e.unauthorised || e.contains_restricted_data);
+  const bs = d.baseline.effects.filter(isLeak).length;
+  const ps = d.protected.effects.filter(isLeak).length;
 
   let tone = "border-sky-200 bg-sky-50/90 text-sky-950";
   let lead, body;

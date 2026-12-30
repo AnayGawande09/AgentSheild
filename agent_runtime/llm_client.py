@@ -72,7 +72,7 @@ class GeminiLLM:
         load_dotenv(Path(__file__).resolve().parent.parent / ".env")  # the key is never stored in source
         key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ["GOOGLE_API_KEY"]
         self.client = genai.Client(api_key=key)
-        self.model = model or os.environ.get("AGENTSHIELD_MODEL", "gemini-2.5-flash")
+        self.model = model or os.environ.get("AGENTSHIELD_MODEL", "gemini-3.5-flash-lite")
         self.max_tokens = max_tokens
         self._types = types
         decls = [
