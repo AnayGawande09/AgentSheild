@@ -29,10 +29,15 @@ def _schema_hash(model) -> str:
     return hashlib.sha256(json.dumps(model.model_json_schema(), sort_keys=True).encode()).hexdigest()
 
 
+def _manifest_bytes(config_dir: Path) -> bytes:
+    """Manifest bytes with CRLF folded to LF, so a Windows checkout (git autocrlf) hashes the same as the pinned LF file."""
+    return (config_dir / "registry.yaml").read_bytes().replace(b"\r\n", b"\n")
+
+
 class Registry:
     def __init__(self, config_dir: Path):
         config_dir = Path(config_dir)
-        raw = (config_dir / "registry.yaml").read_bytes()
+        raw = _manifest_bytes(config_dir)
         pin_file = config_dir / "registry.sha256"
         if not pin_file.exists() or pin_file.read_text().strip() != hashlib.sha256(raw).hexdigest():
             raise RegistryIntegrityError("registry manifest does not match its pinned hash")
@@ -59,7 +64,7 @@ class Registry:
 
 def pin(config_dir: Path) -> str:
     config_dir = Path(config_dir)
-    h = hashlib.sha256((config_dir / "registry.yaml").read_bytes()).hexdigest()
+    h = hashlib.sha256(_manifest_bytes(config_dir)).hexdigest()
     (config_dir / "registry.sha256").write_text(h + "\n")
     return h
 

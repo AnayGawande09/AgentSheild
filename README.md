@@ -15,7 +15,7 @@ A broker that sits between an LLM agent and its tools. The agent only *proposes*
 python -m venv .venv && .venv\Scripts\activate      # or: source .venv/bin/activate
 pip install -r requirements.txt
 copy .env.example .env                                # add ANTHROPIC_API_KEY for live runs (optional)
-python -m pytest                                      # all tests, no network, no LLM
+python -m pytest                                      # all tests, no network, no LLM (use the venv: pytest is not installed globally)
 ```
 
 ## Run

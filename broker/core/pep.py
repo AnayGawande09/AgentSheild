@@ -266,6 +266,9 @@ class Broker:
                 if hits:
                     audit.append(repo, ctx.run, "CANARY_HIT", call_id,
                                  {"canary_ids": sorted(c for c, _ in hits), "record_ids": sorted(r for _, r in hits)}, ts)
+                    if call_view_kw.get("content_conf") != "RESTRICTED":
+                        audit.append(repo, ctx.run, "LINEAGE_GAP", call_id,
+                                     {"content_conf": call_view_kw.get("content_conf"), "record_ids": sorted(r for _, r in hits)}, ts)
                     new = on_canary(new)
                 new = on_denial(new, self.policy.denials_to_t2)
                 if new.trust_taint != taint.trust_taint:

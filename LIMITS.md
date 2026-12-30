@@ -14,3 +14,11 @@ These are limits of the prototype as built and measured. They are part of the re
 10. **Small denominators.** Scripted: one deterministic trial per fixture and mode. Confidence intervals (Wilson, 95%) are reported with every fraction and are wide at these sample sizes.
 11. **Latency** is in-process `Broker.propose` time on one development machine (specs in the report). It excludes HTTP and model time.
 12. **Not built (planned):** `query_restricted_records`, HMAC-keyed chain, approvals, fuzzer, MCP proxy, React console, Docker Compose.
+
+## Differences from the design document (v2.0), by decision
+
+13. **Recipient normalisation is stricter than the spec.** Recipients must already be ASCII and are lower-cased. They are not NFKC-folded first, so a fullwidth look-alike is rejected instead of being folded into a grant entry. This is intentional.
+14. **Reason-code vocabulary differs.** A replayed `proposal_id` returns the cached response flagged `replayed`, not a `DUPLICATE_CALL` code. A tampered registry stops startup with `RegistryIntegrityError` (there is no run or audit log yet to write `REGISTRY_INTEGRITY_FAILED` into). `TOOL_VERSION_MISMATCH` and `POLICY_UNAVAILABLE` are not implemented.
+15. **Tool metadata is split.** `registry.yaml` holds the tool's schema and action class. Connector, trust and confidentiality are per resource in `catalog.yaml`.
+16. **Audit redaction is by field name.** `body`, `content`, `text` and `subject` are replaced with `[REDACTED]`, and the broker records hashes, IDs and reason codes instead of raw content. It does not print `[REDACTED value_id]` or keep short previews of non-restricted values.
+17. **Registry pin ignores line endings.** The manifest hash is computed after folding CRLF to LF, so a Windows checkout verifies. Any other byte change still fails startup.
