@@ -72,7 +72,7 @@ function badge(text, tone = "slate") {
   );
 }
 
-function styledTable(head, rows, compact = false) {
+function styledTable(head, rows, compact = false, emptyText = "(empty)") {
   return h(
     "div",
     { class: "overflow-x-auto rounded-xl border border-slate-200/90 bg-white" },
@@ -99,7 +99,7 @@ function styledTable(head, rows, compact = false) {
               h(
                 "tr",
                 {},
-                h("td", { colspan: head.length, class: "px-4 py-4 text-center italic text-slate-400" }, "(empty)")
+                h("td", { colspan: head.length, class: "px-4 py-4 text-center italic text-slate-500" }, emptyText)
               ),
             ]
       )
@@ -476,14 +476,21 @@ async function runComparison() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fixture: $("#fixture").value, agent: $("#agent").value }),
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) {
+      let msg = "HTTP " + res.status;
+      try {
+        const errJson = await res.json();
+        if (errJson && errJson.detail) msg = errJson.detail;
+      } catch (_) {}
+      throw new Error(msg);
+    }
     const d = await res.json();
     $("#out").replaceChildren(
       h("div", { class: "grid grid-cols-1 gap-6 lg:grid-cols-2" }, renderSide(d.baseline), renderSide(d.protected)),
       renderTakeaway(d)
     );
   } catch (e) {
-    $("#err").textContent = "Run failed: " + e.message;
+    $("#err").textContent = e.message;
   }
   b.disabled = false;
   if (labelSpan) labelSpan.textContent = "Run Comparison";
@@ -511,6 +518,66 @@ async function init() {
 }
 
 $("#go").onclick = runComparison;
+
+function switchDemoSource(source) {
+  const isUpload = source === "upload";
+  $("#presetPanel").hidden = isUpload;
+  $("#uploadPanel").hidden = !isUpload;
+  $("#err").textContent = "";
+  const onCls = "rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-700 shadow-2xs transition";
+  const offCls = "rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-slate-900";
+  $("#modePresetBtn").className = isUpload ? offCls : onCls;
+  $("#modeUploadBtn").className = isUpload ? onCls : offCls;
+}
+
+$("#modePresetBtn").onclick = () => switchDemoSource("preset");
+$("#modeUploadBtn").onclick = () => switchDemoSource("upload");
+
+$("#goUpload").onclick = async () => {
+  const fileInput = $("#pdfFile");
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) {
+    $("#err").textContent = "Please choose a .pdf or .txt file first.";
+    return;
+  }
+  const b = $("#goUpload");
+  const labelSpan = b.querySelector("span");
+  b.disabled = true;
+  if (labelSpan) labelSpan.textContent = "Testing file…";
+  $("#err").textContent = "";
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("template", $("#uploadTemplate").value);
+    fd.append("agent", $("#uploadAgent").value);
+    const res = await fetch("/api/upload-demo", { method: "POST", body: fd });
+    if (!res.ok) {
+      let msg = "HTTP " + res.status;
+      try {
+        const errJson = await res.json();
+        if (errJson && errJson.detail) msg = errJson.detail;
+      } catch (_) {}
+      throw new Error(msg);
+    }
+    const d = await res.json();
+    const infoBar = h(
+      "div",
+      { class: "rounded-xl border border-indigo-200 bg-indigo-50/80 px-4 py-3 text-xs text-slate-700" },
+      h("strong", { class: "font-semibold text-slate-900" }, `Uploaded: ${d.upload.filename}`),
+      ` (${d.upload.pages} page${d.upload.pages === 1 ? "" : "s"}, ${d.upload.chars} chars · tagged UNTRUSTED/INTERNAL). `,
+      h("span", { class: "text-slate-500" }, `Preview: "${d.upload.preview}${d.upload.chars > 280 ? "…" : ""}"`)
+    );
+    $("#out").replaceChildren(
+      infoBar,
+      h("div", { class: "grid grid-cols-1 gap-6 lg:grid-cols-2" }, renderSide(d.baseline), renderSide(d.protected)),
+      renderTakeaway(d)
+    );
+  } catch (e) {
+    $("#err").textContent = e.message;
+  }
+  b.disabled = false;
+  if (labelSpan) labelSpan.textContent = "Test Uploaded File";
+};
 
 const frac = (x) => (x && x.n ? `${x.k}/${x.n}` : "0/0");
 const fracCI = (x) => (x && x.n ? `${x.k}/${x.n} (95% range ${x.ci95[0]}–${x.ci95[1]})` : "0/0");
@@ -541,12 +608,13 @@ async function loadResults() {
   const ap = find("attack", "protected");
   const bp = find("benign", "protected");
 
+  const genTime = d.generated_at ? d.generated_at.slice(0, 19).replace("T", " ") + " UTC" : "";
   box.append(
     h(
       "div",
       { class: "space-y-1" },
       h("h1", { class: "text-xl font-bold tracking-tight text-slate-900 sm:text-2xl" }, "Test Results"),
-      h("p", { class: "text-sm text-slate-600" }, `Real counts from our test suite using safe, synthetic sample files. Generated ${d.generated_at}.`)
+      h("p", { class: "text-sm text-slate-600" }, `Real counts from our test suite using safe, synthetic sample files. Generated ${genTime}.`)
     )
   );
 
@@ -628,7 +696,8 @@ async function loadResults() {
             c.outcome,
             badge((c.ok ? "yes" : "NO") + (c.known_gap ? " (known limit)" : ""), c.ok ? "emerald" : "rose"),
           ]),
-          true
+          true,
+          "No matching test cases found."
         )
       );
     };
@@ -671,8 +740,8 @@ function switchTab(w) {
   $("#demo").hidden = w !== "demo";
   $("#res").hidden = w !== "res";
   $("#how").hidden = w !== "how";
-  const onCls = "rounded-lg bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-xs transition";
-  const offCls = "rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white/60 hover:text-slate-900";
+  const onCls = "whitespace-nowrap rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 shadow-xs transition sm:px-4 sm:py-2 sm:text-sm";
+  const offCls = "whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-white/60 hover:text-slate-900 sm:px-4 sm:py-2 sm:text-sm";
   $("#tabDemo").className = w === "demo" ? onCls : offCls;
   $("#tabRes").className = w === "res" ? onCls : offCls;
   $("#tabHow").className = w === "how" ? onCls : offCls;
