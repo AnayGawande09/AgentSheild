@@ -102,7 +102,6 @@ def test_nonce_mismatch_cannot_start_execution(broker_factory):
     run = new_run(b)
     holder = {}
     b._before_execute = lambda cid: holder.setdefault("cid", cid)
-    b.repo.conn.execute  # noqa: B018
     r = propose(b, run, "save_local_summary", {"filename": "s.md", "content": "x"})
     row = b.repo.call(r["call_id"])
     assert row["state"] == "RECEIPT_RECORDED"

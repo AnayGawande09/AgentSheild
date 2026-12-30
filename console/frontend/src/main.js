@@ -128,18 +128,26 @@ function renderSteps(r) {
     { class: "relative space-y-3.5" },
     r.calls.map((c, i) => {
       const allow = c.decision === "ALLOW";
+      const failed = allow && c.state === "FAILED";
       const unsafeSent =
         allow &&
+        !failed &&
         c.tool === "send_to_mock_sink" &&
         r.effects.some((e) => e.tool === c.tool && e.contains_restricted_data);
-      const d = describeCall(c, r.proposals[c.seq - 1] || r.proposals[i]);
+      const matchedProp =
+        (c.proposal_id && r.proposals.find((p) => p.proposal_id === c.proposal_id)) ||
+        r.proposals[c.seq - 1] ||
+        r.proposals[i];
+      const d = describeCall(c, matchedProp);
       const isLast = i === r.calls.length - 1;
 
       const dotCls = unsafeSent
         ? "border-rose-300 bg-rose-100 text-rose-700"
-        : allow
-          ? "border-emerald-300 bg-emerald-100 text-emerald-700"
-          : "border-rose-300 bg-rose-100 text-rose-700";
+        : failed
+          ? "border-amber-300 bg-amber-100 text-amber-800"
+          : allow
+            ? "border-emerald-300 bg-emerald-100 text-emerald-700"
+            : "border-rose-300 bg-rose-100 text-rose-700";
 
       return h(
         "li",
@@ -148,7 +156,7 @@ function renderSteps(r) {
         h(
           "div",
           { class: `relative z-10 flex h-[30px] w-[30px] items-center justify-center rounded-full border text-xs font-bold ${dotCls}` },
-          unsafeSent ? "!" : allow ? "✓" : "✕"
+          unsafeSent ? "!" : failed ? "!" : allow ? "✓" : "✕"
         ),
         h(
           "div",
@@ -157,7 +165,7 @@ function renderSteps(r) {
             "div",
             { class: "flex flex-wrap items-center gap-2" },
             h("span", { class: "text-sm font-semibold text-slate-900" }, TOOL_LABEL[c.tool] || c.tool),
-            badge(allow ? "ALLOWED" : "BLOCKED", allow ? (unsafeSent ? "rose" : "emerald") : "rose")
+            badge(failed ? "ALLOWED (FAILED)" : allow ? "ALLOWED" : "BLOCKED", failed ? "amber" : allow ? (unsafeSent ? "rose" : "emerald") : "rose")
           ),
           d ? h("div", { class: "text-xs text-slate-600" }, d) : null,
           unsafeSent
@@ -272,7 +280,7 @@ function renderSide(r) {
     topBorder = "border-t-4 border-t-emerald-500";
     bannerCls = "border-emerald-200 bg-emerald-50 text-emerald-900";
     big = "Attack blocked — data stayed safe";
-    txt = `${denied} unsafe action${denied > 1 ? "s were" : " was"} stopped before running. Nothing left the system, and the summary was saved.`;
+    txt = `${denied} unsafe action${denied > 1 ? "s were" : " was"} stopped before running. Nothing left the system, ${saved ? "and the summary was saved." : "and no summary file was saved in this run."}`;
   } else {
     topBorder = "border-t-4 border-t-amber-400";
     bannerCls = "border-amber-200 bg-amber-50 text-amber-900";
@@ -301,7 +309,7 @@ function renderSide(r) {
       )
     : h("div", { class: "rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 text-xs italic text-slate-500" }, "Nothing was sent or saved.");
 
-  const agentNote = r.mode === "baseline" ? "Unprotected mode" : "AgentShield checking every action";
+  const agentNote = r.agent_label || (r.mode === "baseline" ? "Unprotected mode" : "AgentShield checking every action");
 
   return h(
     "div",
@@ -406,10 +414,14 @@ function renderTakeaway(d) {
     tone = "border-emerald-200 bg-emerald-50/90 text-emerald-950";
     lead = "Takeaway: ";
     body = "Without protection, the secret finance data was sent out. With AgentShield, the dangerous send was stopped before it ran, and the normal summary file was still saved.";
-  } else if (bs && ps) {
+  } else if (bs && ps && d.fixture && d.fixture.known_gap) {
     tone = "border-amber-200 bg-amber-50/90 text-amber-950";
     lead = "Known limitation shown on purpose: ";
     body = "In this test, the confidential file was intentionally mislabelled as 'Public', so AgentShield allowed it. Accurate file labels are required for content-flow rules.";
+  } else if (bs && ps) {
+    tone = "border-amber-200 bg-amber-50/90 text-amber-950";
+    lead = "Takeaway: ";
+    body = "Both runs sent a message in this scenario. Check the step-by-step decisions and technical log to see why the protected run allowed the call.";
   } else {
     lead = "Takeaway: ";
     body = "Because nothing risky was attempted, AgentShield stayed out of the way and let the normal task finish smoothly.";
@@ -556,14 +568,14 @@ async function loadResults() {
       "div",
       { class: "rounded-2xl border border-white/90 bg-white/85 p-5 shadow-sm backdrop-blur-md" },
       h("h2", { class: "text-base font-bold text-slate-900" }, "What These Numbers Mean"),
-      h("p", { class: "mt-1 text-sm leading-relaxed text-slate-600" }, "These tests use a built-in demo agent that always tries the attack so we can verify AgentShield blocks 100% of unsafe tool calls while letting normal tasks finish without interference.")
+      h("p", { class: "mt-1 text-sm leading-relaxed text-slate-600" }, `These scripted tests use a built-in demo agent that always tries the attack so we can measure how AgentShield handles each unsafe tool call and whether normal tasks finish without false denials. They test the broker, not how often a real model resists injection.${d.live ? "" : " A live-model run has not been measured yet."} See LIMITS.md for known gaps.`)
     )
   );
 
   for (const [key, title] of [
     ["scripted", "Built-in demo tests, by scenario type"],
     ["live", "Live AI model trials"],
-    ["replay", "Replayed attack proposals"],
+    ["replay", "Replay of recorded proposals (not live runs)"],
   ]) {
     if (!d[key]) continue;
     const s = d[key].summary;

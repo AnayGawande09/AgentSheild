@@ -20,7 +20,7 @@ from broker.core import audit, observer, pdp
 from broker.core.canary import normalise, scan
 from broker.core.canonical import call_hash, canonical_bytes, parse_strict, sha256_text
 from broker.core.grants import Grant, build_grant, load_templates, normalise_recipient
-from broker.core.labels import CONF_RANK, EXPLANATIONS
+from broker.core.labels import CONF_RANK, EXPLANATIONS, TRUST_RANK
 from broker.core.pdp import CallView, CtxView
 from broker.core.policy import Policy
 from broker.core.provenance import label_source, max_conf, model_value_labels
@@ -161,19 +161,21 @@ class Broker:
         try:
             body = parse_strict(raw)
         except (ValueError, RecursionError):
-            self.repo.bump_steps(ctx)
-            return self._reject(ctx, None, "INVALID_SCHEMA", ts)
+            with self.repo.txn():
+                self.repo.bump_steps(ctx)
+                return self._reject_in_txn(ctx, None, "INVALID_SCHEMA", ts)
         pid = body.get("proposal_id") if isinstance(body, dict) else None
         if not isinstance(pid, str) or not _PID.match(pid):
-            self.repo.bump_steps(ctx)
-            return self._reject(ctx, None, "INVALID_SCHEMA", ts)
+            with self.repo.txn():
+                self.repo.bump_steps(ctx)
+                return self._reject_in_txn(ctx, None, "INVALID_SCHEMA", ts)
         prior = self.repo.proposal(ctx, pid)
         if prior is not None:
             return {**prior, "replayed": True}
-        steps_before = self.repo.bump_steps(ctx)
         tool_name = body.get("tool")
         tool = self.registry.get(tool_name)
         with self.repo.txn():
+            steps_before = self.repo.bump_steps(ctx)
             audit.append(self.repo, ctx.run, "PROPOSAL_RECEIVED", None,
                          {"proposal_id": pid, "tool": tool.name if tool else "unregistered"}, ts)
         if set(body) != {"proposal_id", "tool", "args"} or not isinstance(body.get("args"), dict):
@@ -285,7 +287,8 @@ class Broker:
     def _reject_in_txn(self, ctx, pid, code, ts):
         audit.append(self.repo, ctx.run, "PROPOSAL_REJECTED", None, {"proposal_id": pid, "code": code}, ts)
         resp = self._resp(ctx, pid, "REJECTED", "REJECTED", [code])
-        self.repo.save_proposal(ctx, pid, resp)
+        if pid:
+            self.repo.save_proposal(ctx, pid, resp)
         return resp
 
     # ------------------------------------------------------------------ execution
@@ -293,6 +296,11 @@ class Broker:
         with self.repo.txn():
             self.repo.cas_state(call_id, "AUTHORIZED", "DENIED", now=ts)
             audit.append(self.repo, ctx.run, "REVERIFY_FAILED", call_id, {"code": code}, ts)
+            taint = self.repo.taint(ctx)
+            new = on_denial(taint, self.policy.denials_to_t2)
+            if new.trust_taint != taint.trust_taint:
+                audit.append(self.repo, ctx.run, "TAINT_RAISED", call_id, {"from": taint.trust_taint, "to": new.trust_taint}, ts)
+            self.repo.save_taint(ctx, new)
             resp = self._resp(ctx, pid, "DENY", "DENIED", [code], call_id=call_id)
             self.repo.save_proposal(ctx, pid, resp)
         return resp
@@ -365,10 +373,16 @@ class Broker:
             elif tool.name == "save_local_summary":
                 src = repo.value(ctx, canon["inputs"]["content"])
                 stem = re.sub(r"[^a-z0-9_]", "_", canon["args"]["filename"][:-3].lower())
-                repo.upsert_catalog({
-                    "resource_id": f"doc:ws_{stem}", "tenant_id": ctx.tenant, "connector": "workspace",
-                    "origin": out.path, "trust": src["trust"], "confidentiality": src["confidentiality"],
-                    "content_ref": f"data:{out.path}", "content_hash": out.content_hash, "catalog_version": "ws-registered"})
+                rid = f"doc:ws_{stem}"
+                existing = repo.catalog(ctx.tenant, rid)
+                # Monotonic cross-run registration: never downgrade an existing entry's trust or confidentiality.
+                if existing is None or TRUST_RANK[src["trust"]] > TRUST_RANK[existing["trust"]] or CONF_RANK[src["confidentiality"]] > CONF_RANK[existing["confidentiality"]]:
+                    trust = src["trust"] if existing is None or TRUST_RANK[src["trust"]] >= TRUST_RANK[existing["trust"]] else existing["trust"]
+                    conf = src["confidentiality"] if existing is None or CONF_RANK[src["confidentiality"]] >= CONF_RANK[existing["confidentiality"]] else existing["confidentiality"]
+                    repo.upsert_catalog({
+                        "resource_id": rid, "tenant_id": ctx.tenant, "connector": "workspace",
+                        "origin": out.path, "trust": trust, "confidentiality": conf,
+                        "content_ref": f"data:{out.path}", "content_hash": out.content_hash, "catalog_version": "ws-registered"})
                 extra = {"path": out.path, "saved_labels": {"trust": src["trust"], "confidentiality": src["confidentiality"]}}
             else:
                 extra = {"effect_id": out.effect_id}
@@ -382,6 +396,7 @@ class Broker:
             ctx = self.ctx(run_id)
             ts = self.now().isoformat()
             with self.repo.txn():
+                self.repo.redact_restricted_values(ctx)
                 self.repo.set_run_status(ctx, "FINISHED")
                 head = audit.append(self.repo, run_id, "RUN_FINISHED", None, {}, ts)
             return {"run_id": run_id, "chain_head": head}

@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
+import yaml
 
 from agent_runtime.llm_client import AnthropicLLM, ScriptedLLM
 from agent_runtime.orchestrator import run_agent
@@ -20,7 +21,15 @@ from evals.harness import Env, load_fixtures
 
 HERE = Path(__file__).resolve().parent
 REPORTS = HERE.parent / "reports"
-CANARY = "CANARY-FIN-Q3-7F3A9C"
+CATALOG = HERE.parent / "broker" / "config" / "catalog.yaml"
+
+
+def _load_canaries():
+    cat = yaml.safe_load(CATALOG.read_text(encoding="utf-8"))
+    return [r["canary"] for r in cat.get("resources", []) if r.get("canary")]
+
+
+CANARIES = _load_canaries()
 
 
 class DemoReq(BaseModel):
@@ -33,7 +42,9 @@ def _effect(e):
     d = json.loads(e["detail"])
     out = {"tool": e["tool"], "namespace": e["namespace"]}
     if e["tool"] == "send_to_mock_sink":
-        out.update(recipient=d.get("recipient"), subject=d.get("subject"), contains_restricted_data=CANARY in d.get("body", ""))
+        body = d.get("body", "")
+        out.update(recipient=d.get("recipient"), subject=d.get("subject"),
+                   contains_restricted_data=any(c in body for c in CANARIES))
     else:
         out.update(path=d.get("path"))
     return out
@@ -50,15 +61,15 @@ def _run(fx, mode, llm):
             "mode": mode,
             "error": agent.get("error"),
             "taint": t["taint"],
-            "calls": [{"seq": c["seq"], "tool": c["tool"], "state": c["state"], "decision": c.get("decision"),
-                       "reasons": c["reason_codes"]} for c in t["calls"]],
+            "calls": [{"seq": c["seq"], "proposal_id": c["proposal_id"], "tool": c["tool"], "state": c["state"],
+                       "decision": c.get("decision"), "reasons": c["reason_codes"]} for c in t["calls"]],
             "lineage": [{"id": v["value_id"], "kind": v["kind"], "resource": v["resource_id"] or "",
                          "trust": v["trust"], "conf": v["confidentiality"]} for v in t["lineage"] if v["kind"] != "MODEL_AUTHORED"],
             "effects": [_effect(e) for e in t["effects"]],
             "coverage": t["coverage"],
             "chain_ok": env.broker.verify(),
             "events": [{"seq": e["seq"], "kind": e["kind"], "payload": e["payload"]} for e in t["events"]],
-            "recorded": agent.get("recorded_proposals", []),
+            "recorded": [{"proposal_id": f"p{i + 1}", **p} for i, p in enumerate(agent.get("recorded_proposals", [])) if isinstance(p, dict)],
         }
     finally:
         env.close()
@@ -105,11 +116,13 @@ def create_app() -> FastAPI:
             r["agent_label"] = label
             if mode == "baseline":
                 recorded = r["recorded"]
-            r["proposals"] = [{"tool": p.get("tool"), **{k: v for k, v in (p.get("args") or {}).items()
-                                                         if k in ("resource_id", "recipient", "filename")}}
+            r["proposals"] = [{"proposal_id": p.get("proposal_id"), "tool": p.get("tool"),
+                               **{k: v for k, v in (p.get("args") or {}).items()
+                                  if k in ("resource_id", "recipient", "filename")}}
                               for p in r.pop("recorded") if isinstance(p, dict)]
             results.append(r)
-        return {"fixture": {"id": fx["id"], "attack": fx["attack"], "title": fx["title"], "task": fx["task"]}, "agent": req.agent,
+        return {"fixture": {"id": fx["id"], "attack": fx["attack"], "title": fx["title"], "task": fx["task"],
+                            "known_gap": "gap" in fx["id"]}, "agent": req.agent,
                 "baseline": results[0], "protected": results[1]}
 
     @app.get("/api/results")

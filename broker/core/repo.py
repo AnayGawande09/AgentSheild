@@ -130,6 +130,12 @@ class Repo:
         return self._all("SELECT value_id,kind,resource_id,trust,confidentiality,parent_ids,transformation,content_hash,delivered "
                          "FROM vals WHERE tenant_id=? AND session_id=? AND run_id=? ORDER BY rowid", (ctx.tenant, ctx.session, ctx.run))
 
+    def redact_restricted_values(self, ctx: RunCtx):
+        """Scrub raw RESTRICTED plaintext from vals once a run finishes while keeping hashes and labels intact."""
+        self.conn.execute(
+            "UPDATE vals SET content='[REDACTED]' WHERE tenant_id=? AND session_id=? AND run_id=? AND confidentiality='RESTRICTED'",
+            (ctx.tenant, ctx.session, ctx.run))
+
     # ---- proposals (idempotent replay) ----
     def proposal(self, ctx: RunCtx, proposal_id):
         r = self._one("SELECT response_json FROM proposals WHERE run_id=? AND proposal_id=?", (ctx.run, proposal_id))
@@ -162,7 +168,7 @@ class Repo:
         return self._one("SELECT * FROM calls WHERE call_id=?", (call_id,))
 
     def calls(self, ctx: RunCtx):
-        return self._all("SELECT call_id,seq,tool,state,decision,reason_codes,failed_rules,call_hash,taint_snapshot "
+        return self._all("SELECT call_id,proposal_id,seq,tool,state,decision,reason_codes,failed_rules,call_hash,taint_snapshot "
                          "FROM calls WHERE run_id=? AND tenant_id=? ORDER BY seq", (ctx.run, ctx.tenant))
 
     def set_decision(self, call_id, outcome, reasons, failed, nonce, policy_version, taint_snapshot, now):
