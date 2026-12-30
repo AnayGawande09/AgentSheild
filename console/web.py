@@ -11,6 +11,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
 from agent_runtime.llm_client import AnthropicLLM, ScriptedLLM
@@ -65,10 +66,21 @@ def _run(fx, mode, llm):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="AgentShield demo console", docs_url=None, redoc_url=None, openapi_url=None)
+    assets_dir = HERE / "static" / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
 
     @app.get("/")
     def index():
-        return FileResponse(HERE / "static" / "index.html")
+        return FileResponse(HERE / "static" / "index.html", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/favicon.png")
+    def favicon():
+        return FileResponse(HERE / "static" / "favicon.png")
+
+    @app.get("/logo-icon.png")
+    def logo_icon():
+        return FileResponse(HERE / "static" / "logo-icon.png")
 
     @app.get("/api/fixtures")
     def fixtures():

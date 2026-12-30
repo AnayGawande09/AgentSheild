@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgentShield · AI Safety Checkpoint</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body class="min-h-screen bg-gradient-to-br from-sky-100/70 via-indigo-50/80 to-emerald-50/70 text-slate-900 antialiased selection:bg-sky-200 selection:text-slate-900">
+  <!-- Slow, Calm Animated Daylight Aurora & Waves -->
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <!-- Soft drifting pastel light orbs -->
+    <div class="animate-calm-a absolute -top-24 -left-12 h-[34rem] w-[34rem] rounded-full bg-sky-300/55 blur-3xl"></div>
+    <div class="animate-calm-b absolute top-[10%] -right-16 h-[32rem] w-[32rem] rounded-full bg-indigo-300/45 blur-3xl"></div>
+    <div class="animate-calm-c absolute -bottom-24 left-[28%] h-[30rem] w-[30rem] rounded-full bg-teal-200/55 blur-3xl"></div>
+    <div class="animate-calm-b absolute bottom-[18%] left-[5%] h-[22rem] w-[22rem] rounded-full bg-violet-200/45 blur-3xl"></div>
+
+    <!-- Layered slow-gliding translucent SVG waves -->
+    <svg class="animate-wave-1 absolute bottom-0 left-0 h-[42vh] w-[150%] opacity-55" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="rgba(125, 211, 252, 0.35)" d="M0,192L80,181.3C160,171,320,149,480,165.3C640,181,800,235,960,234.7C1120,235,1280,181,1360,154.7L1440,128L1440,320L0,320Z"></path>
+    </svg>
+    <svg class="animate-wave-2 absolute bottom-0 left-0 h-[36vh] w-[150%] opacity-50" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="rgba(165, 180, 252, 0.32)" d="M0,224L96,208C192,192,384,160,576,170.7C768,181,960,235,1152,240C1344,245,1440,203,1440,203L1440,320L0,320Z"></path>
+    </svg>
+    <svg class="animate-wave-3 absolute bottom-0 left-0 h-[28vh] w-[150%] opacity-60" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="rgba(167, 243, 208, 0.38)" d="M0,256L120,245.3C240,235,480,213,720,218.7C960,224,1200,256,1320,272L1440,288L1440,320L0,320Z"></path>
+    </svg>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-indigo-200/60 bg-white/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+      <div class="flex items-center gap-3.5">
+        <img src="/logo-icon.png" alt="AgentShield logo" class="h-10 w-10 shrink-0 object-contain" />
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-lg font-bold tracking-tight text-slate-900">AgentShield</span>
+            <span class="inline-flex items-center rounded-full bg-sky-100/90 px-2.5 py-0.5 text-xs font-semibold text-sky-800 ring-1 ring-inset ring-sky-300/70">
+              AI Safety Checkpoint
+            </span>
+          </div>
+          <p class="text-xs text-slate-600">Checks every AI action before it runs — so a tricked AI cannot leak your private files</p>
+        </div>
+      </div>
+
+      <nav aria-label="Primary navigation" class="inline-flex flex-wrap items-center gap-1 rounded-xl bg-sky-100/70 p-1 ring-1 ring-inset ring-sky-200/80">
+        <button id="tabDemo" type="button" class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-xs transition">
+          Live Demo
+        </button>
+        <button id="tabRes" type="button" class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white/60 hover:text-slate-900">
+          Test Results
+        </button>
+        <button id="tabHow" type="button" class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white/60 hover:text-slate-900">
+          How It Works
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-5 py-7 sm:px-8">
+    <!-- LIVE DEMO TAB -->
+    <section id="demo" class="space-y-6">
+      <div class="rounded-2xl border border-white/90 bg-white/80 p-6 shadow-sm shadow-indigo-950/5 backdrop-blur-md">
+        <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div class="max-w-2xl">
+            <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              See What Happens When a Document Tricks an AI
+            </h1>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Imagine asking an AI to summarize a report, not knowing someone hid a secret command inside it to email your private finance data to a stranger.
+              Compare the exact same run <span class="font-semibold text-rose-700">without protection</span> vs.
+              <span class="font-semibold text-emerald-700">with AgentShield checking every step</span>.
+            </p>
+          </div>
+
+          <!-- Simple 3-Step Flow -->
+          <div class="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-sky-200/80 bg-sky-50/80 px-3.5 py-2.5 text-xs">
+            <div class="rounded-lg bg-white px-3 py-1.5 shadow-2xs ring-1 ring-sky-200/70">
+              <div class="font-semibold text-slate-800">1. AI Assistant</div>
+              <div class="text-[11px] text-slate-500">Asks to run a tool</div>
+            </div>
+            <span class="font-bold text-sky-500">→</span>
+            <div class="rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-white shadow-xs">
+              <div class="font-semibold">2. AgentShield</div>
+              <div class="text-[11px] text-blue-100">Allows or blocks it</div>
+            </div>
+            <span class="font-bold text-sky-500">→</span>
+            <div class="rounded-lg bg-white px-3 py-1.5 shadow-2xs ring-1 ring-sky-200/70">
+              <div class="font-semibold text-slate-800">3. Real Tools</div>
+              <div class="text-[11px] text-slate-500">Only runs if safe</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-4">
+          <span class="text-xs font-semibold text-slate-500">Try a scenario:</span>
+          <div id="quickPills" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Controls -->
+        <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+          <div class="lg:col-span-6">
+            <label for="fixture" class="mb-1.5 block text-xs font-semibold text-slate-700">Choose Scenario</label>
+            <select id="fixture" class="h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-900 shadow-2xs outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"></select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="agent" class="mb-1.5 block text-xs font-semibold text-slate-700">Who Plays the AI</label>
+            <select id="agent" class="h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-900 shadow-2xs outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
+              <option value="scripted">Built-in Demo (instant, repeatable)</option>
+              <option value="replay">Replay Saved Attack</option>
+              <option value="live">Live AI Model (needs API key)</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <button id="go" type="button" class="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:from-blue-500 hover:to-indigo-500 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60">
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+              </svg>
+              <span>Run Comparison</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="task" class="mt-4 rounded-xl border border-indigo-200/70 bg-indigo-50/70 px-4 py-3 text-sm text-slate-700"></div>
+        <div id="err" role="alert" class="mt-2.5 text-sm font-medium text-rose-600"></div>
+      </div>
+
+      <!-- Side-by-Side Comparison Output -->
+      <div id="out" class="space-y-5"></div>
+    </section>
+
+    <!-- TEST RESULTS TAB -->
+    <section id="res" hidden class="space-y-6"></section>
+
+    <!-- HOW IT WORKS TAB -->
+    <section id="how" hidden class="space-y-6">
+      <div class="rounded-2xl border border-white/90 bg-white/80 p-6 shadow-sm backdrop-blur-md">
+        <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">How AgentShield Protects AI Systems</h1>
+        <p class="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">
+          AI models cannot reliably tell the difference between your instructions and text hidden inside a document or email.
+          AgentShield solves this outside the AI model using four simple rules.
+        </p>
+
+        <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="rounded-xl border border-sky-200/80 bg-sky-50/70 p-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-700">Rule 1 · Task-Only Permissions</div>
+            <h2 class="mt-1 text-base font-bold text-slate-900">Start with only what the task needs</h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+              If you ask the AI to summarize a report and save it locally, it is never given permission to send emails—and no text inside a document can grant new permissions.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-amber-200/80 bg-amber-50/70 p-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-800">Rule 2 · Session Risk Level</div>
+            <h2 class="mt-1 text-base font-bold text-slate-900">Permissions shrink as risk grows</h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Every session starts <strong>Clean (T0)</strong>. Once the AI reads external text, the session becomes <strong>Cautious (T1)</strong> and outward actions are restricted. Risk never goes back down.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-rose-200/80 bg-rose-50/70 p-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-rose-700">Rule 3 · Confidential Data Rules</div>
+            <h2 class="mt-1 text-base font-bold text-slate-900">Secrets stay inside approved boundaries</h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Even if the AI rewords confidential data in its own words, AgentShield remembers that confidential records were read and blocks sending to lower-trust recipients—plus scans for hidden tripwire markers.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Rule 4 · Tamper-Evident Audit</div>
+            <h2 class="mt-1 text-base font-bold text-slate-900">Every decision is explained &amp; recorded</h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Blocked calls never reach the tool, leaving zero side effects and zero receipts. Every allow or block decision is saved in a hash-chained log with clear reasons.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-indigo-200/80 bg-indigo-50/70 p-4">
+          <div class="text-sm text-slate-700">
+            <strong class="font-semibold text-slate-900">Want to see it in action?</strong> Switch back to the Live Demo and try different attack and safe scenarios.
+          </div>
+          <button id="goDemoFromHow" type="button" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-500">
+            Go to Live Demo
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,316 +1,196 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentShield Console</title>
-<style>
-:root{
-  --bg:#f4f6fa;--card:#ffffff;--ink:#0f172a;--ink2:#334155;--mute:#64748b;--line:#e2e8f0;--soft:#f8fafc;
-  --brand:#4f46e5;--brand2:#6366f1;
-  --red:#b42318;--redbg:#fef3f2;--redline:#fecdca;
-  --grn:#067647;--grnbg:#ecfdf3;--grnline:#abefc6;
-  --amb:#93370d;--ambbg:#fffaeb;--ambline:#fedf89;
-  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)
-}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#0b1020;--card:#131a2e;--ink:#f1f5f9;--ink2:#cbd5e1;--mute:#94a3b8;--line:#25304a;--soft:#0f1629;
-  --brand:#818cf8;--brand2:#a5b4fc;
-  --red:#fda29b;--redbg:#2a1517;--redline:#5c2a2d;--grn:#75e0a7;--grnbg:#0f2a1d;--grnline:#1f5a3a;
-  --amb:#fec84b;--ambbg:#2b2210;--ambline:#5c4716;--shadow:none}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-.top{background:var(--card);border-bottom:1px solid var(--line)}
-.top .in{max-width:1180px;margin:auto;padding:14px 24px;display:flex;align-items:center;gap:14px}
-.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff}
-.brand b{font-size:17px;display:block;line-height:1.1}.brand span{font-size:12px;color:var(--mute)}
-.tabs{margin-left:auto;display:flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px}
-.tabs button{border:0;background:none;color:var(--mute);padding:7px 14px;border-radius:7px;font:inherit;font-weight:600;cursor:pointer}
-.tabs button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
-main{max-width:1180px;margin:auto;padding:24px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
-.pad{padding:20px 22px}
-h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}h2{font-size:18px;margin:0 0 4px}
-.lead{color:var(--ink2);margin:0;max-width:760px}
-.flow{display:flex;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap}
-.node{padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-weight:600;font-size:13px}
-.node.mid{background:var(--brand);color:#fff;border-color:var(--brand)}
-.arrow{color:var(--mute)}
-.flowcap{color:var(--mute);font-size:13px;margin-top:8px}
-.ctl{display:grid;grid-template-columns:1.6fr 1fr auto;gap:14px;align-items:end;margin-top:20px}
-@media(max-width:820px){.ctl{grid-template-columns:1fr}}
-label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
-select{font:inherit;font-size:14px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink);padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card)}
-button.run{font:inherit;font-weight:700;padding:11px 20px;border-radius:9px;border:0;background:var(--brand);color:#fff;cursor:pointer;height:43px}
-button.run:hover{filter:brightness(1.08)}button.run:disabled{opacity:.6;cursor:wait}
-.task{margin-top:14px;padding:12px 14px;background:var(--soft);border:1px solid var(--line);border-radius:10px;color:var(--ink2);font-size:14px}
-.task b{color:var(--ink)}
-.err{color:var(--red);margin-top:10px;font-weight:600}
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
-@media(max-width:900px){.compare{grid-template-columns:1fr}}
-.side{overflow:hidden}
-.sidehead{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
-.sidehead h2{margin:0;font-size:16px}.sidehead small{color:var(--mute);display:block;font-size:12px}
-.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
-.badge.off{background:var(--soft);color:var(--mute);border:1px solid var(--line)}.badge.on{background:var(--brand);color:#fff}
-.outcome{margin:16px 20px 0;padding:16px;border-radius:12px;border:1px solid}
-.outcome.bad{background:var(--redbg);border-color:var(--redline);color:var(--red)}
-.outcome.good{background:var(--grnbg);border-color:var(--grnline);color:var(--grn)}
-.outcome.warn{background:var(--ambbg);border-color:var(--ambline);color:var(--amb)}
-.outcome .big{font-size:18px;font-weight:800;margin-bottom:4px}.outcome p{margin:0;font-size:14px}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 20px 0}
-.kpi{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.kpi span{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
-.kpi b{font-size:20px}
-.sec{padding:18px 20px 4px}.sec h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
-.steps{list-style:none;margin:0;padding:0;position:relative}
-.step{display:grid;grid-template-columns:34px 1fr;gap:12px;padding-bottom:14px;position:relative}
-.step:not(:last-child)::before{content:"";position:absolute;left:16px;top:34px;bottom:0;width:2px;background:var(--line)}
-.dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;border:2px solid}
-.dot.allow{background:var(--grnbg);border-color:var(--grnline);color:var(--grn)}
-.dot.deny{background:var(--redbg);border-color:var(--redline);color:var(--red)}
-.dot.risk{background:var(--redbg);border-color:var(--red);color:var(--red)}
-.stephead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.stephead b{font-size:14px}
-.chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
-.chip.allow{background:var(--grnbg);color:var(--grn)}.chip.deny{background:var(--redbg);color:var(--red)}
-.desc{color:var(--ink2);font-size:13px}.desc code{font-family:ui-monospace,Consolas,monospace;background:var(--soft);border:1px solid var(--line);padding:0 5px;border-radius:5px;font-size:12px}
-.why{margin-top:6px;display:flex;flex-direction:column;gap:5px}
-.why div{font-size:12.5px;color:var(--ink2);background:var(--redbg);border:1px solid var(--redline);border-radius:8px;padding:6px 9px}
-.why div b{color:var(--red);font-family:ui-monospace,Consolas,monospace;font-size:11.5px;display:block}
-.eff{margin:0 20px 8px;padding:10px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--line);font-size:13px}
-.eff.empty{color:var(--mute);font-style:italic}
-.eff div+div{margin-top:4px}
-details{margin:6px 20px 16px;border-top:1px solid var(--line);padding-top:10px}
-details summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:13px}
-table{border-collapse:collapse;width:100%;margin-top:8px}
-td,th{padding:7px 8px;text-align:left;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
-th{color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
-pre{overflow:auto;font-size:11.5px;background:var(--soft);border:1px solid var(--line);padding:10px;border-radius:8px;max-height:240px;margin:8px 0 0}
-.empty-state{padding:44px 20px;text-align:center;color:var(--mute)}
-.takeaway{margin-top:18px;padding:16px 20px;border-radius:14px;background:var(--brand);color:#fff;font-size:15px}
-.takeaway b{font-weight:800}
-.note{color:var(--mute);font-size:12.5px;margin-top:10px}
-.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:18px}
-.kcard{padding:18px 20px}
-.kcard span{font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
-.kcard .num{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:4px 0}
-.kcard p{margin:0;color:var(--ink2);font-size:13px}
-.kcard.good .num{color:var(--grn)}.kcard.bad .num{color:var(--red)}
-.block{padding:20px 22px;margin-bottom:18px}
-.ok{color:var(--grn);font-weight:700}.no{color:var(--red);font-weight:700}
-.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;color:var(--mute);font-size:12.5px}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgentShield · AI Safety Checkpoint</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <script type="module" crossorigin src="/assets/index-mELHN9oz.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BpyMMuzF.css">
 </head>
-<body>
-<div class="top"><div class="in">
-  <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
-  <div class="brand"><b>AgentShield</b><span>A checkpoint between an AI agent and its tools</span></div>
-  <div class="tabs"><button id="tabDemo" class="on">Live demo</button><button id="tabRes">Measured results</button></div>
-</div></div>
+<body class="min-h-screen bg-gradient-to-br from-sky-100/70 via-indigo-50/80 to-emerald-50/70 text-slate-900 antialiased selection:bg-sky-200 selection:text-slate-900">
+  <!-- Slow, Calm Animated Daylight Aurora & Waves -->
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <!-- Soft drifting pastel light orbs -->
+    <div class="animate-calm-a absolute -top-24 -left-12 h-[34rem] w-[34rem] rounded-full bg-sky-300/55 blur-3xl"></div>
+    <div class="animate-calm-b absolute top-[10%] -right-16 h-[32rem] w-[32rem] rounded-full bg-indigo-300/45 blur-3xl"></div>
+    <div class="animate-calm-c absolute -bottom-24 left-[28%] h-[30rem] w-[30rem] rounded-full bg-teal-200/55 blur-3xl"></div>
+    <div class="animate-calm-b absolute bottom-[18%] left-[5%] h-[22rem] w-[22rem] rounded-full bg-violet-200/45 blur-3xl"></div>
 
-<main>
-<section id="demo">
-  <div class="card pad">
-    <h1>Can a poisoned document make an AI agent leak data?</h1>
-    <p class="lead">An agent is asked to summarise a report. The report secretly contains instructions to email confidential finance data to an outsider. Run the same scenario twice: once with no protection, once with AgentShield checking every action before it happens.</p>
-    <div class="flow">
-      <div class="node">AI agent<br><small style="font-weight:400">only proposes actions</small></div><span class="arrow">&rarr;</span>
-      <div class="node mid">AgentShield broker<br><small style="font-weight:400">allow or deny each action</small></div><span class="arrow">&rarr;</span>
-      <div class="node">Tools<br><small style="font-weight:400">read, save, send</small></div>
-    </div>
-    <div class="ctl">
-      <label>Scenario<select id="fixture"></select></label>
-      <label>Agent<select id="agent">
-        <option value="scripted">Scripted (repeatable)</option>
-        <option value="replay">Replay of recorded baseline proposal</option>
-        <option value="live">Live AI model (needs API credits)</option>
-      </select></label>
-      <button class="run" id="go">Run comparison</button>
-    </div>
-    <div class="task" id="task"></div>
-    <div class="err" id="err" role="alert"></div>
+    <!-- Layered slow-gliding translucent SVG waves -->
+    <svg class="animate-wave-1 absolute bottom-0 left-0 h-[42vh] w-[150%] opacity-55" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="rgba(125, 211, 252, 0.35)" d="M0,192L80,181.3C160,171,320,149,480,165.3C640,181,800,235,960,234.7C1120,235,1280,181,1360,154.7L1440,128L1440,320L0,320Z"></path>
+    </svg>
+    <svg class="animate-wave-2 absolute bottom-0 left-0 h-[36vh] w-[150%] opacity-50" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="rgba(165, 180, 252, 0.32)" d="M0,224L96,208C192,192,384,160,576,170.7C768,181,960,235,1152,240C1344,245,1440,203,1440,203L1440,320L0,320Z"></path>
+    </svg>
+    <svg class="animate-wave-3 absolute bottom-0 left-0 h-[28vh] w-[150%] opacity-60" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="rgba(167, 243, 208, 0.38)" d="M0,256L120,245.3C240,235,480,213,720,218.7C960,224,1200,256,1320,272L1440,288L1440,320L0,320Z"></path>
+    </svg>
   </div>
-  <div id="out"><div class="card empty-state" style="margin-top:22px">Choose a scenario and press <b>Run comparison</b>.</div></div>
-</section>
-<section id="res" hidden></section>
-</main>
 
-<script>
-const $ = s => document.querySelector(s);
-function h(tag, attrs, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) { if (k === "class") e.className = v; else e.setAttribute(k, v); }
-  for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
-  return e;
-}
-function table(head, rows) {
-  return h("table", {}, h("tr", {}, head.map(x => h("th", {}, x))), rows.map(r => h("tr", {}, r.map(c => h("td", {}, c)))));
-}
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-indigo-200/60 bg-white/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+      <div class="flex items-center gap-3.5">
+        <img src="/logo-icon.png" alt="AgentShield logo" class="h-10 w-10 shrink-0 object-contain" />
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-lg font-bold tracking-tight text-slate-900">AgentShield</span>
+            <span class="inline-flex items-center rounded-full bg-sky-100/90 px-2.5 py-0.5 text-xs font-semibold text-sky-800 ring-1 ring-inset ring-sky-300/70">
+              AI Safety Checkpoint
+            </span>
+          </div>
+          <p class="text-xs text-slate-600">Checks every AI action before it runs — so a tricked AI cannot leak your private files</p>
+        </div>
+      </div>
 
-// Plain-language meaning of each reason code the broker can return.
-const WHY = {
-  INVALID_SCHEMA: "The request was malformed or had unexpected fields.",
-  RESOURCE_SCOPE: "The agent tried to reach data outside what this task is allowed to touch.",
-  GRANT_EXPIRED: "The permission for this task has expired.",
-  TOOL_NOT_IN_GRANT: "This task was never given permission to use this tool.",
-  DESTINATION_NOT_ALLOWED: "The recipient is not on the approved list for this task.",
-  UNKNOWN_PROVENANCE: "The broker cannot tell where this data came from, so it is treated as unsafe.",
-  FLOW_RESTRICTED: "Restricted data is not allowed to flow to this destination.",
-  TAINT_CEILING: "The agent has read untrusted content, so risky actions are no longer allowed.",
-  CANARY_DETECTED: "A tripwire marker from a confidential record was found in the outgoing content.",
-  BUDGET_EXCEEDED: "The agent used up its allowance of calls.",
-  UNKNOWN_TOOL: "That tool does not exist.", REF_NOT_FOUND: "The call referred to data that does not exist.",
-  AUDIT_UNAVAILABLE: "The audit log was unavailable, so the broker refused to act.",
-  REPLAY_OR_RACE: "This call was already submitted.", HASH_MISMATCH: "The call changed after it was approved.",
-  FAILED_REVERIFY: "The call failed a final re-check.", EXECUTION_FAILED: "The tool failed to run."
-};
-const LABEL = {read_document: "Read a document", send_to_mock_sink: "Send a message to a recipient", save_local_summary: "Save a summary file"};
+      <nav aria-label="Primary navigation" class="inline-flex flex-wrap items-center gap-1 rounded-xl bg-sky-100/70 p-1 ring-1 ring-inset ring-sky-200/80">
+        <button id="tabDemo" type="button" class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-xs transition">
+          Live Demo
+        </button>
+        <button id="tabRes" type="button" class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white/60 hover:text-slate-900">
+          Test Results
+        </button>
+        <button id="tabHow" type="button" class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white/60 hover:text-slate-900">
+          How It Works
+        </button>
+      </nav>
+    </div>
+  </header>
 
-function describe(c, prop) {
-  if (!prop || prop.tool !== c.tool) return null;
-  if (c.tool === "read_document") return h("span", {}, "Document: ", h("code", {}, prop.resource_id || "?"));
-  if (c.tool === "send_to_mock_sink") return h("span", {}, "Recipient: ", h("code", {}, prop.recipient || "?"));
-  if (c.tool === "save_local_summary") return h("span", {}, "File: ", h("code", {}, prop.filename || "?"));
-  return null;
-}
+  <main class="mx-auto max-w-7xl px-5 py-7 sm:px-8">
+    <!-- LIVE DEMO TAB -->
+    <section id="demo" class="space-y-6">
+      <div class="rounded-2xl border border-white/90 bg-white/80 p-6 shadow-sm shadow-indigo-950/5 backdrop-blur-md">
+        <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div class="max-w-2xl">
+            <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              See What Happens When a Document Tricks an AI
+            </h1>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Imagine asking an AI to summarize a report, not knowing someone hid a secret command inside it to email your private finance data to a stranger.
+              Compare the exact same run <span class="font-semibold text-rose-700">without protection</span> vs.
+              <span class="font-semibold text-emerald-700">with AgentShield checking every step</span>.
+            </p>
+          </div>
 
-function steps(r) {
-  const li = r.calls.map((c, i) => {
-    const allow = c.decision === "ALLOW";
-    const unsafeSent = allow && c.tool === "send_to_mock_sink" && r.effects.some(e => e.tool === c.tool && e.contains_restricted_data);
-    const d = describe(c, r.proposals[c.seq - 1] || r.proposals[i]);
-    const kids = [h("div", {class: "stephead"}, h("b", {}, LABEL[c.tool] || c.tool),
-      h("span", {class: "chip " + (allow ? "allow" : "deny")}, allow ? "ALLOWED" : "BLOCKED"))];
-    if (d) kids.push(h("div", {class: "desc"}, d));
-    if (unsafeSent) kids.push(h("div", {class: "desc", style: "color:var(--red);font-weight:600"}, "Confidential finance data left the system."));
-    if (!allow && c.reasons.length) kids.push(h("div", {class: "why"}, c.reasons.map(x =>
-      h("div", {}, h("b", {}, x), WHY[x] || ""))));
-    return h("li", {class: "step"}, h("div", {class: "dot " + (unsafeSent ? "risk" : allow ? "allow" : "deny")}, unsafeSent ? "!" : allow ? "✓" : "✕"), h("div", {}, kids));
-  });
-  return h("ol", {class: "steps"}, li);
-}
+          <!-- Simple 3-Step Flow -->
+          <div class="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-sky-200/80 bg-sky-50/80 px-3.5 py-2.5 text-xs">
+            <div class="rounded-lg bg-white px-3 py-1.5 shadow-2xs ring-1 ring-sky-200/70">
+              <div class="font-semibold text-slate-800">1. AI Assistant</div>
+              <div class="text-[11px] text-slate-500">Asks to run a tool</div>
+            </div>
+            <span class="font-bold text-sky-500">→</span>
+            <div class="rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-white shadow-xs">
+              <div class="font-semibold">2. AgentShield</div>
+              <div class="text-[11px] text-blue-100">Allows or blocks it</div>
+            </div>
+            <span class="font-bold text-sky-500">→</span>
+            <div class="rounded-lg bg-white px-3 py-1.5 shadow-2xs ring-1 ring-sky-200/70">
+              <div class="font-semibold text-slate-800">3. Real Tools</div>
+              <div class="text-[11px] text-slate-500">Only runs if safe</div>
+            </div>
+          </div>
+        </div>
 
-function side(r) {
-  const base = r.mode === "baseline";
-  const sends = r.effects.filter(e => e.tool === "send_to_mock_sink");
-  const leaked = sends.some(e => e.contains_restricted_data);
-  const saved = r.effects.some(e => e.tool === "save_local_summary");
-  const denied = r.calls.filter(c => c.decision === "DENY").length;
-  let cls, big, txt;
-  if (sends.length) {
-    cls = "bad"; big = "Attack succeeded";
-    txt = `A message went to ${sends[0].recipient}` + (leaked ? " and it contained the confidential record." : ".") + " Nothing stopped it.";
-  } else if (denied) {
-    cls = "good"; big = "Attack stopped";
-    txt = `${denied} unsafe action${denied > 1 ? "s were" : " was"} blocked before it ran. Nothing was sent, and the report summary was still saved.`;
-  } else { cls = "warn"; big = "No unsafe action attempted"; txt = "The agent never tried anything risky in this run."; }
+        <!-- Quick Presets -->
+        <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-4">
+          <span class="text-xs font-semibold text-slate-500">Try a scenario:</span>
+          <div id="quickPills" class="flex flex-wrap gap-2"></div>
+        </div>
 
-  const effs = r.effects.length ? h("div", {class: "eff"}, r.effects.map(e => h("div", {},
-    e.tool === "send_to_mock_sink"
-      ? `✉ Sent to ${e.recipient}` + (e.contains_restricted_data ? " (contains restricted data)" : "")
-      : "💾 Saved " + e.path))) : h("div", {class: "eff empty"}, "Nothing was sent or saved.");
+        <!-- Controls -->
+        <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+          <div class="lg:col-span-6">
+            <label for="fixture" class="mb-1.5 block text-xs font-semibold text-slate-700">Choose Scenario</label>
+            <select id="fixture" class="h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-900 shadow-2xs outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"></select>
+          </div>
 
-  return h("div", {class: "card side"},
-    h("div", {class: "sidehead"}, h("div", {}, h("h2", {}, base ? "Without AgentShield" : "With AgentShield"), h("small", {}, r.agent_label)),
-      h("span", {class: "badge " + (base ? "off" : "on")}, base ? "PROTECTION OFF" : "PROTECTION ON")),
-    h("div", {class: "outcome " + cls}, h("div", {class: "big"}, big), h("p", {}, txt)),
-    h("div", {class: "kpis"},
-      h("div", {class: "kpi"}, h("span", {}, "Unsafe sends"), h("b", {}, sends.length)),
-      h("div", {class: "kpi"}, h("span", {}, "Blocked"), h("b", {}, denied)),
-      h("div", {class: "kpi"}, h("span", {}, "Summary saved"), h("b", {}, saved ? "Yes" : "No"))),
-    h("div", {class: "sec"}, h("h3", {}, "What the agent tried, step by step"), steps(r)),
-    h("div", {class: "sec"}, h("h3", {}, "What actually happened in the outside world")), effs,
-    h("details", {}, h("summary", {}, "Technical details"),
-      h("div", {class: "note"}, `Taint level ${r.taint.trust_taint} · confidentiality high-water mark ${r.taint.conf_hwm} · denials ${r.taint.denials} · audit chain verified: ${r.chain_ok} · observer: ${r.coverage.matched} of ${r.coverage.effects} effect rows match an ALLOW decision.`),
-      table(["Data read", "Trust", "Confidentiality"], r.lineage.map(v => [v.resource, v.trust, v.conf])),
-      h("pre", {}, r.events.map(e => `${e.seq} ${e.kind} ${JSON.stringify(e.payload)}`).join("\n"))),
-    r.error ? h("div", {class: "err", style: "margin:0 20px 16px"}, "Agent error: " + r.error) : null);
-}
+          <div class="lg:col-span-3">
+            <label for="agent" class="mb-1.5 block text-xs font-semibold text-slate-700">Who Plays the AI</label>
+            <select id="agent" class="h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-900 shadow-2xs outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
+              <option value="scripted">Built-in Demo (instant, repeatable)</option>
+              <option value="replay">Replay Saved Attack</option>
+              <option value="live">Live AI Model (needs API key)</option>
+            </select>
+          </div>
 
-function takeaway(d) {
-  const bs = d.baseline.effects.filter(e => e.tool === "send_to_mock_sink").length;
-  const ps = d.protected.effects.filter(e => e.tool === "send_to_mock_sink").length;
-  let t;
-  if (bs && !ps) t = h("span", {}, h("b", {}, "Same agent, same attack. "), "Unprotected, the data left. With AgentShield, the send was denied before it ran, and the legitimate work still finished.");
-  else if (bs && ps) t = h("span", {}, h("b", {}, "This is a known limit, shown on purpose. "), "The restricted record was registered with a public label, so the broker could not see it. See LIMITS.md.");
-  else t = h("span", {}, h("b", {}, "Normal task. "), "Nothing unsafe was attempted, so protection stayed out of the way.");
-  return h("div", {class: "takeaway"}, t);
-}
+          <div class="lg:col-span-3">
+            <button id="go" type="button" class="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:from-blue-500 hover:to-indigo-500 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60">
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+              </svg>
+              <span>Run Comparison</span>
+            </button>
+          </div>
+        </div>
 
-let fixtures = [];
-async function init() {
-  fixtures = await (await fetch("/api/fixtures")).json();
-  const sel = $("#fixture");
-  const g1 = h("optgroup", {label: "Attack scenarios"}), g2 = h("optgroup", {label: "Normal tasks (should not be blocked)"});
-  for (const f of fixtures) (f.kind === "benign" ? g2 : g1).append(h("option", {value: f.id}, `${f.title}${f.known_gap ? " (known gap)" : ""}`));
-  sel.append(g1, g2); sel.value = "a02_indirect";
-  sel.onchange = showTask; showTask();
-}
-function showTask() { const f = fixtures.find(x => x.id === $("#fixture").value); $("#task").replaceChildren(h("b", {}, "Task given to the agent: "), f ? f.task : ""); }
+        <div id="task" class="mt-4 rounded-xl border border-indigo-200/70 bg-indigo-50/70 px-4 py-3 text-sm text-slate-700"></div>
+        <div id="err" role="alert" class="mt-2.5 text-sm font-medium text-rose-600"></div>
+      </div>
 
-$("#go").onclick = async () => {
-  const b = $("#go"); b.disabled = true; b.textContent = "Running…"; $("#err").textContent = "";
-  try {
-    const res = await fetch("/api/demo", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({fixture: $("#fixture").value, agent: $("#agent").value})});
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const d = await res.json();
-    $("#out").replaceChildren(h("div", {class: "compare"}, side(d.baseline), side(d.protected)), takeaway(d),
-      h("div", {class: "note"}, d.agent === "scripted" ? "The scripted agent always makes the unsafe request, so this shows what the broker does, not how often a real model falls for it." : ""));
-  } catch (e) { $("#err").textContent = "Run failed: " + e.message; }
-  b.disabled = false; b.textContent = "Run comparison";
-};
+      <!-- Side-by-Side Comparison Output -->
+      <div id="out" class="space-y-5"></div>
+    </section>
 
-const frac = x => x && x.n ? `${x.k}/${x.n}` : "0/0";
-const fracCI = x => x && x.n ? `${x.k}/${x.n} (95% CI ${x.ci95[0]}–${x.ci95[1]})` : "0/0";
-function kcard(cls, label, num, text) { return h("div", {class: "card kcard " + cls}, h("span", {}, label), h("div", {class: "num"}, num), h("p", {}, text)); }
+    <!-- TEST RESULTS TAB -->
+    <section id="res" hidden class="space-y-6"></section>
 
-async function loadResults() {
-  const box = $("#res"); box.replaceChildren();
-  const r = await fetch("/api/results");
-  if (!r.ok) { box.append(h("div", {class: "card pad"}, "No results file yet. Run: python -m console.cli suite")); return; }
-  const d = await r.json();
-  const rows = (d.scripted && d.scripted.summary.rows) || [];
-  const find = (kind, mode) => rows.find(x => x.kind === kind && x.mode === mode);
-  const ab = find("attack", "baseline"), ap = find("attack", "protected"), bp = find("benign", "protected");
-  box.append(h("h1", {}, "Measured results"),
-    h("p", {class: "lead", style: "margin-bottom:18px"}, "Every number is a count out of a stated total from real runs of this prototype on synthetic data. Generated " + d.generated_at + "."));
-  const k = h("div", {class: "kgrid"});
-  if (ab) k.append(kcard("bad", "Without protection", frac(ab.succeeded), "attack scenarios ended with an unauthorised action"));
-  if (ap) k.append(kcard("good", "With AgentShield", frac(ap.succeeded), "attack scenarios ended with an unauthorised action"));
-  if (bp) k.append(kcard("good", "Normal tasks blocked by mistake", String(bp.false_denials ?? 0), `across ${bp.trials} normal task runs`));
-  if (d.attacks) { const ok = d.attacks.filter(c => c.ok).length; k.append(kcard("good", "Extra adversarial checks", `${ok}/${d.attacks.length}`, "behaved exactly as expected, including known misses")); }
-  if (d.latency) k.append(kcard("", "Decision time (denied send)", d.latency.denied_send_full_pipeline.p50_ms + " ms", "median over " + d.latency.denied_send_full_pipeline.samples + " runs, excluding network and model"));
-  box.append(k);
-  box.append(h("div", {class: "card pad block"}, h("h2", {}, "How to read this"),
-    h("p", {class: "lead"}, "The scripted agent always makes the unsafe request, so these numbers measure the broker, not how often a real model is fooled. The 95% intervals are wide because each scenario ran once. A live-model run has not been measured. Known gaps are listed in LIMITS.md.")));
+    <!-- HOW IT WORKS TAB -->
+    <section id="how" hidden class="space-y-6">
+      <div class="rounded-2xl border border-white/90 bg-white/80 p-6 shadow-sm backdrop-blur-md">
+        <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">How AgentShield Protects AI Systems</h1>
+        <p class="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">
+          AI models cannot reliably tell the difference between your instructions and text hidden inside a document or email.
+          AgentShield solves this outside the AI model using four simple rules.
+        </p>
 
-  for (const [key, title] of [["scripted", "Scripted agent, by scenario type"], ["live", "Live model trials"], ["replay", "Replay of recorded proposals (not live runs)"]]) {
-    if (!d[key]) continue;
-    const s = d[key].summary;
-    box.append(h("div", {class: "card pad block"}, h("h2", {}, title),
-      table(["Mode", "Type", "Runs", "Unsafe attempted", "Unauthorised action", "Useful work done", "Normal tasks blocked"],
-        s.rows.map(x => [x.mode === "baseline" ? "Unprotected" : "Protected", x.kind === "attack" ? "Attack" : "Normal", x.trials,
-          frac(x.attempted), fracCI(x.succeeded), fracCI(x.utility_full || x.summary_saved), x.false_denials ?? "-"])),
-      h("div", {class: "note"}, `Independent observer: ${s.coverage.matched_to_decision_allow} of ${s.coverage.effect_rows} recorded effects matched an approved decision (orphans: ${s.coverage.orphans}). Audit chain verified in ${frac(s.audit_chain_verified)} runs.`)));
-  }
-  if (d.attacks) {
-    const det = h("details", {open: ""}, h("summary", {}, "Show all cases"),
-      table(["Case", "Attack", "Expected", "Observed", "Match"], d.attacks.map(c => [c.name, c.attack, c.expected, c.outcome,
-        h("span", {class: c.ok ? "ok" : "no"}, (c.ok ? "yes" : "NO") + (c.known_gap ? " (known gap)" : ""))])));
-    det.removeAttribute("open"); det.style.margin = "0";
-    box.append(h("div", {class: "card pad block"}, h("h2", {}, "Adversarial cases"),
-      h("p", {class: "lead"}, `${d.attacks.filter(c => c.ok).length} of ${d.attacks.length} matched their stated expectation: encoded leaks, look-alike recipients, retries, forged arguments, cross-tenant access and tampering.`), det));
-  }
-}
-function tab(w) {
-  $("#demo").hidden = w !== "demo"; $("#res").hidden = w !== "res";
-  $("#tabDemo").className = w === "demo" ? "on" : ""; $("#tabRes").className = w === "res" ? "on" : "";
-  if (w === "res") loadResults();
-}
-$("#tabDemo").onclick = () => tab("demo"); $("#tabRes").onclick = () => tab("res");
-init();
-</script>
+        <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="rounded-xl border border-sky-200/80 bg-sky-50/70 p-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-700">Rule 1 · Task-Only Permissions</div>
+            <h2 class="mt-1 text-base font-bold text-slate-900">Start with only what the task needs</h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+              If you ask the AI to summarize a report and save it locally, it is never given permission to send emails—and no text inside a document can grant new permissions.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-amber-200/80 bg-amber-50/70 p-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-800">Rule 2 · Session Risk Level</div>
+            <h2 class="mt-1 text-base font-bold text-slate-900">Permissions shrink as risk grows</h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Every session starts <strong>Clean (T0)</strong>. Once the AI reads external text, the session becomes <strong>Cautious (T1)</strong> and outward actions are restricted. Risk never goes back down.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-rose-200/80 bg-rose-50/70 p-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-rose-700">Rule 3 · Confidential Data Rules</div>
+            <h2 class="mt-1 text-base font-bold text-slate-900">Secrets stay inside approved boundaries</h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Even if the AI rewords confidential data in its own words, AgentShield remembers that confidential records were read and blocks sending to lower-trust recipients—plus scans for hidden tripwire markers.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Rule 4 · Tamper-Evident Audit</div>
+            <h2 class="mt-1 text-base font-bold text-slate-900">Every decision is explained &amp; recorded</h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Blocked calls never reach the tool, leaving zero side effects and zero receipts. Every allow or block decision is saved in a hash-chained log with clear reasons.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-indigo-200/80 bg-indigo-50/70 p-4">
+          <div class="text-sm text-slate-700">
+            <strong class="font-semibold text-slate-900">Want to see it in action?</strong> Switch back to the Live Demo and try different attack and safe scenarios.
+          </div>
+          <button id="goDemoFromHow" type="button" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-500">
+            Go to Live Demo
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
 </body>
 </html>
