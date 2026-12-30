@@ -5,3 +5,7 @@ __pycache__/
 .pytest_cache/
 runs_data/
 console/frontend/node_modules/
+agentsheild api key.txt
+env.example
+.env.*
+!.env.example
