@@ -1,5 +1,7 @@
 .env
+.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
 runs_data/
+console/frontend/node_modules/
