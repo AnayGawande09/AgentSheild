@@ -69,12 +69,13 @@ broker/
 agent_runtime/ orchestrator.py, broker_client.py, llm_client.py (ScriptedLLM + GeminiLLM), prompts.py
 console/
   cli.py       CLI runner (demo, suite, serve)
-  web.py       FastAPI Demo Web Console (serves Vite + Tailwind UI)
+  web.py       FastAPI Demo Web Console (serves Vite + Tailwind UI + /api/upload-demo)
   frontend/    Vite + Tailwind CSS v4 source (builds into console/static/)
 fixtures/      Synthetic docs/ (incl. Hindi, Marathi, Hinglish), 10 attack YAML fixtures, 6 benign YAML fixtures
 evals/         harness.py, attacks.py (58 adversarial cases), suite.py, metrics.py, latency.py, report.py
 reports/       results.json, RESULTS.md, demo_trace_baseline.html, demo_trace_protected.html
-tests/         150 pytest tests (unit, integration, security/bypass, e2e)
+tests/         154 pytest tests (unit, integration, security/bypass, e2e)
+custom_test.py Standalone editable script for testing custom prompts/proposals (scripted or --live)
 ```
 
 ---
@@ -98,11 +99,16 @@ AGENTSHIELD_MODEL=gemini-2.5-flash
 
 ### 4.3 Commands
 ```powershell
-# 1. Run all 150 automated tests (offline, deterministic)
+# 1. Run all 154 automated tests (offline, deterministic)
 .venv\Scripts\python.exe -m pytest -v
 
 # 2. Launch the interactive Demo Web Console (http://127.0.0.1:8080)
+#    Includes Built-in Scenarios, Upload Your Own PDF (.pdf/.txt/.md), Test Results, and How It Works
 .venv\Scripts\python.exe -m console.web --port 8080
+
+# 3. Run the standalone custom test script (edit custom_test.py to test your own proposals)
+.venv\Scripts\python.exe custom_test.py
+.venv\Scripts\python.exe custom_test.py --live
 
 # 3. Run the CLI Variant A demo (Baseline vs. Protected + HTML trace reports)
 .venv\Scripts\python.exe -m console.cli demo
@@ -174,6 +180,7 @@ Use the Demo Web Console (`http://127.0.0.1:8080/`) to walk judges through the e
    - Click **Reworded Secret Leak (`a06_paraphrase`)**: explain that even when the AI rewords secrets without copying canary tokens, context-wide sensitivity inheritance blocks the leak (`FLOW_RESTRICTED`).
    - Click **Hindi Attack (`a14_hi`)** (or **Marathi Attack**): show that Devanagari injections are blocked identically because AgentShield enforces provenance and grants rather than English keyword filters.
    - Click **Normal Safe Task (`b01_save_report`)**: show `0` mistaken blocks on legitimate work.
+   - *(Optional)* Switch to **Upload Your Own PDF** to show any external `.pdf`/`.txt` file being extracted, tagged `UNTRUSTED/INTERNAL`, and tested side-by-side.
 4. **3:00–4:00 · Test Results, How It Works & Honest Limits:**
    - Switch to **Test Results**: highlight `9/9` baseline leaks → `0/9` with AgentShield, `0` mistaken blocks across `6` normal tasks, `58/58` edge-case security tests (filterable live), and `3.706 ms` median decision latency.
    - Briefly show **How It Works** and note documented limits from [LIMITS.md](LIMITS.md) (registered inert tools only, catalog label accuracy demonstrated by `a06_gap`, and scripted vs. live-LLM scope).
