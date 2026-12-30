@@ -110,18 +110,23 @@ AGENTSHIELD_MODEL=gemini-2.5-flash
 .venv\Scripts\python.exe custom_test.py
 .venv\Scripts\python.exe custom_test.py --live
 
-# 3. Run the CLI Variant A demo (Baseline vs. Protected + HTML trace reports)
+# 4. Run the CLI Variant A demo (Baseline vs. Protected + HTML trace reports)
 .venv\Scripts\python.exe -m console.cli demo
 .venv\Scripts\python.exe -m console.cli demo --agent live     # uses GeminiLLM (.env)
 .venv\Scripts\python.exe -m console.cli demo --agent replay   # replays recorded baseline proposals
 
-# 4. Run the full evaluation suite (writes reports/results.json and reports/RESULTS.md)
+# 5. Run the full evaluation suite (writes reports/results.json and reports/RESULTS.md)
 .venv\Scripts\python.exe -m console.cli suite
 .venv\Scripts\python.exe -m console.cli suite --live 5        # adds 5 live Gemini trials per fixture/mode
 
-# 5. Run the standalone Broker HTTP API (http://127.0.0.1:8000)
+# 6. Run the standalone Broker HTTP API (http://127.0.0.1:8000)
 .venv\Scripts\python.exe -m console.cli serve --port 8000
 ```
+
+### 4.4 Cloud Deployment (Render)
+- **Build Command:** `pip install -r requirements.txt`
+- **Start Command:** `uvicorn console.web:create_app --factory --host 0.0.0.0 --port $PORT`
+- **Optional Environment Variables:** `GEMINI_API_KEY`, `AGENTSHIELD_MODEL=gemini-2.5-flash`
 
 *(If modifying the frontend in `console/frontend/`, run `npm install && npm run build` inside `console/frontend/` to rebuild `console/static/`.)*
 
